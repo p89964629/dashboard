@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashboard de Tarefas</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f2f2f2;
+    margin: 0; padding: 0;
+  }
+  .container {
+    max-width: 800px;
+    margin: 20px auto;
+    background: #fff;
+    padding: 15px 20px 40px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  button {
+    cursor: pointer;
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    background: #007bff;
+    border: none;
+    color: white;
+    border-radius: 4px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  .filters {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+  select {
+    padding: 6px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    min-width: 140px;
+  }
+  ul.task-list {
+    list-style: none;
+    padding: 0;
+  }
+  ul.task-list li {
+    background: #fafafa;
+    margin-bottom: 12px;
+    padding: 15px;
+    border-radius: 6px;
+    box-shadow: 0 0 3px rgba(0,0,0,0.1);
+  }
+  ul.task-list li h3 {
+    margin: 0 0 6px;
+  }
+  ul.task-list li p {
+    margin: 3px 0;
+    font-size: 0.9em;
+    color: #444;
+  }
+  ul.task-list li .actions {
+    margin-top: 10px;
+  }
+  ul.task-list li .actions button {
+    margin-right: 8px;
+    background: #28a745;
+  }
+  ul.task-list li .actions button.delete {
+    background: #dc3545;
+  }
+  ul.task-list li .actions button:hover {
+    opacity: 0.85;
+  }
+
+  /* Modal styles */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal {
+    background: white;
+    padding: 20px 25px;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  }
+  .modal h2 {
+    margin-top: 0;
+  }
+  .modal form > * {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  .modal input[type="text"],
+  .modal textarea,
+  .modal select,
+  .modal input[type="date"] {
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    font-size: 1em;
+    box-sizing: border-box;
+  }
+  .modal textarea {
+    resize: vertical;
+    height: 60px;
+  }
+  .modal .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .modal button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 5px;
+  }
+  .modal button.save {
+    background: #007bff;
+    color: white;
+  }
+  .modal button.cancel {
+    background: #6c757d;
+    color: white;
+  }
+  .modal button.save:hover {
+    background: #0056b3;
+  }
+  .modal button.cancel:hover {
+    background: #565e64;
+  }
+
+  /* Responsive */
+  @media (max-width: 500px) {
+    .filters {
+      flex-direction: column;
+    }
+    .modal {
+      max-width: 90%;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Gestão de Tarefas</h1>
+    <button id="btnNewTask">+ Nova Tarefa</button>
+
+    <div class="filters">
+      <select id="filterStatus" aria-label="Filtrar por status">
+        <option value="">Todos os Status</option>
+        <option value="pendente">Pendente</option>
+        <option value="em andamento">Em Andamento</option>
+        <option value="concluído">Concluído</option>
+      </select>
+
+      <select id="filterPriority" aria-label="Filtrar por prioridade">
+        <option value="">Todas as Prioridades</option>
+        <option value="baixa">Baixa</option>
+        <option value="média">Média</option>
+        <option value="alta">Alta</option>
+      </select>
+    </div>
+
+    <ul class="task-list" id="taskList">
+      <!-- Tarefas vão aqui -->
+    </ul>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Nova Tarefa</h2>
+      <form id="taskForm">
+        <input type="text" name="title" placeholder="Título *" required />
+        <textarea name="description" placeholder="Descrição"></textarea>
+        <select name="status" required>
+          <option value="pendente">Pendente</option>
+          <option value="em andamento">Em Andamento</option>
+          <option value="concluído">Concluído</option>
+        </select>
+        <select name="priority" required>
+          <option value="baixa">Baixa</option>
+          <option value="média" selected>Média</option>
+          <option value="alta">Alta</option>
+        </select>
+        <input type="date" name="dueDate" required />
+        <div class="buttons">
+          <button type="submit" class="save">Salvar</button>
+          <button type="button" class="cancel" id="btnCancel">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const taskListEl = document.getElementById('taskList');
+  const btnNewTask = document.getElementById('btnNewTask');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const taskForm = document.getElementById('taskForm');
+  const btnCancel = document.getElementById('btnCancel');
+  const filterStatus = document.getElementById('filterStatus');
+  const filterPriority = document.getElementById('filterPriority');
+  const modalTitle = document.getElementById('modalTitle');
+
+  let tasks = [];
+  let editTaskId = null;
+
+  // Carrega tarefas do localStorage
+  function loadTasks() {
+    const data = localStorage.getItem('tasks');
+    tasks = data ? JSON.parse(data) : [];
+  }
+
+  // Salva tarefas no localStorage
+  function saveTasks() {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
+
+  // Renderiza a lista de tarefas com filtros aplicados
+  function renderTasks() {
+    const statusFilter = filterStatus.value;
+    const priorityFilter = filterPriority.value;
+
+    taskListEl.innerHTML = '';
+
+    let filtered = tasks.filter(t => {
+      return (!statusFilter || t.status === statusFilter) &&
+             (!priorityFilter || t.priority === priorityFilter);
+    });
+
+    if(filtered.length === 0) {
+      taskListEl.innerHTML = '<li>Nenhuma tarefa encontrada.</li>';
+      return;
+    }
+
+    filtered.forEach(task => {
+      const li = document.createElement('li');
+      const dt = new Date(task.dueDate);
+      const dueDateStr = dt.toLocaleDateString('pt-BR');
+
+      li.innerHTML = `
+        <h3>${task.title}</h3>
+        <p>${task.description || ''}</p>
+        <p><strong>Status:</strong> ${task.status} | <strong>Prioridade:</strong> ${task.priority}</p>
+        <p><strong>Entrega:</strong> ${dueDateStr}</p>
+        <div class="actions">
+          <button class="edit">Editar</button>
+          <button class="delete">Deletar</button>
+        </div>
+      `;
+
+      // Editar tarefa
+      li.querySelector('.edit').addEventListener('click', () => openModal(task.id));
+      // Deletar tarefa
+      li.querySelector('.delete').addEventListener('click', () => {
+        if(confirm('Deseja deletar essa tarefa?')) {
+          deleteTask(task.id);
+        }
+      });
+
+      taskListEl.appendChild(li);
+    });
+  }
+
+  // Abre modal para nova tarefa ou edição
+  function openModal(taskId = null) {
+    editTaskId = taskId;
+
+    if(taskId) {
+      modalTitle.textContent = 'Editar Tarefa';
+      const task = tasks.find(t => t.id === taskId);
+      if(task) {
+        taskForm.title.value = task.title;
+        taskForm.description.value = task.description;
+        taskForm.status.value = task.status;
+        taskForm.priority.value = task.priority;
+        taskForm.dueDate.value = task.dueDate;
+      }
+    } else {
+      modalTitle.textContent = 'Nova Tarefa';
+      taskForm.reset();
+    }
+    modalOverlay.classList.add('active');
+  }
+
+  // Fecha modal
+  function closeModal() {
+    modalOverlay.classList.remove('active');
+    editTaskId = null;
+  }
+
+  // Salva nova tarefa ou edição
+  taskForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const formData = new FormData(taskForm);
+    const taskData = Object.fromEntries(formData.entries());
+
+    // Validações extras podem ser feitas aqui
+
+    if(editTaskId) {
+      // Editar
+      const index = tasks.findIndex(t => t.id === editTaskId);
+      if(index !== -1) {
+        tasks[index] = { ...tasks[index], ...taskData, id: editTaskId };
+      }
+    } else {
+      // Nova tarefa
+      tasks.push({ ...taskData, id: Date.now() });
+    }
+
+    saveTasks();
+    renderTasks();
+    closeModal();
+  });
+
+  // Deletar tarefa pelo id
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasks();
+    renderTasks();
+  }
+
+  // Eventos
+  btnNewTask.addEventListener('click', () => openModal());
+  btnCancel.addEventListener('click', closeModal);
+
+  filterStatus.addEventListener('change', renderTasks);
+  filterPriority.addEventListener('change', renderTasks);
+
+  // Inicializa
+  loadTasks();
+  renderTasks();
+})();
+</script>
+</body>
+</html>
